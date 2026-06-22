@@ -2,442 +2,464 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Carte réseau commercial</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Réseau commercial</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <style>
-  :root{
-    --ink:#1b1f23;
-    --paper:#f6f5f1;
-    --line:#d8d4cb;
-    --accent:#1f4b3f;
-    --client:#1f6f4a;
-    --prospect:#2563a8;
-    --rate:#b3331f;
-    --fournisseur:#8a5a1f;
-    --concurrent:#5c3d8a;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    font-family:'Helvetica Neue',Arial,sans-serif;
-    background:var(--paper);
-    color:var(--ink);
-    height:100%;
-    overflow:hidden;
-  }
-  html{height:100%;}
-  .app{
-    display:flex;
-    flex-direction:column;
-    height:100%;
-  }
-  .topbar{
-    background:#fff;
-    border-bottom:1px solid var(--line);
-    display:flex;
-    align-items:center;
-    gap:24px;
-    padding:10px 18px;
-    flex-wrap:wrap;
-    z-index:10;
-  }
-  .brand{
-    font-size:13px;
-    letter-spacing:.04em;
-    text-transform:uppercase;
-    color:var(--accent);
-    font-weight:700;
-    white-space:nowrap;
-  }
-  .topbar-group{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    flex-wrap:wrap;
-  }
-  .topbar-divider{
-    width:1px;
-    height:24px;
-    background:var(--line);
-  }
-  .legend-bar{
-    display:flex;
-    align-items:center;
-    gap:14px;
-    flex-wrap:wrap;
-  }
-  .stat-pill{
-    font-size:12px;
-    color:#666;
-    background:var(--paper);
-    border:1px solid var(--line);
-    border-radius:20px;
-    padding:4px 12px;
-    white-space:nowrap;
-  }
-  .stat-pill b{color:var(--ink);}
-  .import-toggle{
-    font-size:12px;
-    color:var(--accent);
-    background:none;
-    border:1px solid var(--accent);
-    border-radius:20px;
-    padding:6px 14px;
-    cursor:pointer;
-    white-space:nowrap;
-    font-weight:600;
-  }
-  .import-toggle:hover{background:#f0f3f1;}
-  .import-drawer{
-    display:none;
-    background:#fff;
-    border-bottom:1px solid var(--line);
-    padding:16px 18px;
-    gap:24px;
-    align-items:flex-start;
-  }
-  .import-drawer.open{display:flex;}
-  .import-drawer .dropzone{
-    width:260px;
-    flex-shrink:0;
-  }
-  .import-drawer .progress-wrap{
-    flex:1;
-    margin-top:0;
-    max-width:480px;
-  }
-  #map{flex:1;width:100%;}
-  .custom-marker{
-    background:transparent;
-    border:none;
-  }
-  .leaflet-popup-content{font-size:13px;line-height:1.5;}
-  .leaflet-popup-content b{display:block;font-size:14px;margin-bottom:3px;}
-  .badge{
-    display:inline-block;
-    font-size:10px;
-    text-transform:uppercase;
-    letter-spacing:.03em;
-    font-weight:700;
-    padding:2px 7px;
-    border-radius:3px;
-    color:#fff;
-    margin-bottom:5px;
-  }
-  .dropzone{
-    border:1.5px dashed var(--line);
-    border-radius:6px;
-    padding:14px 12px;
-    text-align:center;
-    font-size:12px;
-    color:#777;
-    cursor:pointer;
-    transition:.15s;
-  }
-  .dropzone:hover, .dropzone.drag{
-    border-color:var(--accent);
-    background:#f0f3f1;
-    color:var(--accent);
-  }
-  input[type=file]{display:none;}
-  .btn{
-    padding:8px 16px;
-    border:none;
-    border-radius:5px;
-    background:var(--accent);
-    color:#fff;
-    font-size:12px;
-    font-weight:600;
-    cursor:pointer;
-    transition:.15s;
-    white-space:nowrap;
-  }
-  .btn:hover{background:#163a31;}
-  .btn:disabled{background:#ccc;cursor:not-allowed;}
-  .btn.secondary{
-    background:#fff;
-    color:var(--accent);
-    border:1px solid var(--accent);
-  }
-  .btn.secondary:hover{background:#f0f3f1;}
-  .progress-wrap{
-    display:none;
-  }
-  .progress-wrap.active{display:block;}
-  .progress-bar{
-    height:6px;
-    background:#eee;
-    border-radius:3px;
-    overflow:hidden;
-  }
-  .progress-fill{
-    height:100%;
-    background:var(--accent);
-    width:0%;
-    transition:width .2s;
-  }
-  .progress-label{
-    font-size:11px;
-    color:#888;
-    margin-top:6px;
-  }
-  .legend-item{
-    display:flex;
-    align-items:center;
-    gap:6px;
-    font-size:12px;
-    cursor:pointer;
-    user-select:none;
-    white-space:nowrap;
-  }
-  .legend-dot{
-    width:10px;height:10px;border-radius:50%;flex-shrink:0;
-  }
-  .legend-count{
-    font-size:11px;
-    color:#999;
-    font-weight:600;
-  }
-  .legend-item.off{opacity:.35;}
-  .log{
-    font-size:11px;
-    color:#999;
-    max-height:90px;
-    overflow-y:auto;
-    margin-top:8px;
-    line-height:1.5;
-  }
-  .log .err{color:var(--rate);}
-  ::-webkit-scrollbar{width:6px;}
-  ::-webkit-scrollbar-thumb{background:#ddd;border-radius:3px;}
+:root{
+  --ink:#1b1f23;--paper:#f6f5f1;--line:#d8d4cb;--accent:#1f4b3f;
+  --client:#1f6f4a;--prospect:#2563a8;--rate:#b3331f;
+  --fournisseur:#8a5a1f;--concurrent:#5c3d8a;
+  --topbar-h:52px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;margin:0;overflow:hidden;font-family:'Helvetica Neue',Arial,sans-serif;color:var(--ink);background:var(--paper);}
+.app{display:flex;flex-direction:column;height:100%;}
+
+/* TOPBAR */
+.topbar{
+  height:var(--topbar-h);min-height:var(--topbar-h);
+  background:#fff;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;padding:0 14px;
+  z-index:1000;overflow:hidden;
+}
+.brand{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);font-weight:700;white-space:nowrap;}
+.topbar-divider{width:1px;height:22px;background:var(--line);flex-shrink:0;}
+.legend-bar{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;overflow-x:auto;flex:1;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;user-select:none;white-space:nowrap;padding:4px 6px;border-radius:4px;transition:.1s;}
+.legend-item:hover{background:var(--paper);}
+.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.legend-count{font-size:10px;color:#999;font-weight:600;}
+.legend-item.off{opacity:.3;}
+.topbar-btns{display:flex;gap:8px;flex-shrink:0;margin-left:auto;}
+.tbtn{padding:6px 11px;border:none;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap;}
+.tbtn.primary{background:var(--accent);color:#fff;}
+.tbtn.primary:hover{background:#163a31;}
+.tbtn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+.tbtn.ghost:hover{background:#f0f3f1;}
+.tbtn.active{background:var(--accent);color:#fff;}
+
+/* IMPORT DRAWER */
+.import-drawer{display:none;background:#fff;border-bottom:1px solid var(--line);padding:14px;gap:20px;align-items:flex-start;flex-wrap:wrap;}
+.import-drawer.open{display:flex;}
+.dropzone{border:1.5px dashed var(--line);border-radius:6px;padding:12px 14px;text-align:center;font-size:12px;color:#777;cursor:pointer;transition:.15s;min-width:200px;}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:#f0f3f1;color:var(--accent);}
+input[type=file]{display:none;}
+.progress-wrap{display:none;flex:1;min-width:200px;}
+.progress-wrap.active{display:block;}
+.progress-bar{height:5px;background:#eee;border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--accent);width:0%;transition:width .2s;}
+.progress-label{font-size:11px;color:#888;margin-top:5px;}
+.log{font-size:10px;color:#999;max-height:60px;overflow-y:auto;margin-top:4px;line-height:1.4;}
+.log .err{color:var(--rate);}
+
+/* MAIN AREA */
+.main{flex:1;position:relative;overflow:hidden;}
+#map{position:absolute;inset:0;}
+.custom-marker{background:transparent;border:none;}
+
+/* CALENDAR OVERLAY */
+.calendar-overlay{
+  position:absolute;inset:0;background:#fff;z-index:500;
+  display:none;flex-direction:column;
+}
+.calendar-overlay.open{display:flex;}
+.cal-header{
+  padding:14px 18px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;
+}
+.cal-header h2{margin:0;font-size:15px;font-weight:700;flex:1;}
+.cal-nav{display:flex;gap:6px;}
+.cal-nav button{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer;font-size:13px;}
+.cal-nav button:hover{background:var(--paper);}
+.cal-body{flex:1;overflow-y:auto;padding:14px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:14px;}
+.cal-day-name{font-size:10px;text-align:center;color:#999;font-weight:600;padding:4px 0;text-transform:uppercase;}
+.cal-day{
+  min-height:64px;border:1px solid var(--line);border-radius:4px;padding:4px;
+  font-size:11px;cursor:pointer;transition:.1s;position:relative;
+}
+.cal-day:hover{background:var(--paper);}
+.cal-day.today{border-color:var(--accent);background:#f0f6f3;}
+.cal-day.other-month{opacity:.4;}
+.cal-day .day-num{font-weight:600;margin-bottom:2px;font-size:10px;}
+.cal-event{
+  font-size:9px;border-radius:2px;padding:1px 3px;margin-bottom:1px;
+  color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  cursor:pointer;
+}
+.cal-upcoming{margin-top:4px;}
+.cal-upcoming h3{font-size:12px;color:#888;text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px;}
+.relance-row{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border:1px solid var(--line);border-radius:6px;margin-bottom:8px;
+  cursor:pointer;transition:.1s;
+}
+.relance-row:hover{background:var(--paper);}
+.relance-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.relance-info{flex:1;}
+.relance-info .ri-nom{font-size:13px;font-weight:600;}
+.relance-info .ri-note{font-size:11px;color:#666;margin-top:1px;}
+.relance-info .ri-date{font-size:11px;color:#999;}
+.relance-del{color:#ccc;font-size:16px;padding:4px;cursor:pointer;flex-shrink:0;}
+.relance-del:hover{color:var(--rate);}
+
+/* FICHE PANEL */
+.fiche-panel{
+  position:absolute;bottom:0;left:0;right:0;
+  background:#fff;border-top:1px solid var(--line);
+  border-radius:12px 12px 0 0;
+  box-shadow:0 -4px 20px rgba(0,0,0,.12);
+  z-index:400;
+  transform:translateY(100%);
+  transition:transform .25s ease;
+  max-height:75vh;
+  display:flex;flex-direction:column;
+}
+.fiche-panel.open{transform:translateY(0);}
+.fiche-handle{width:36px;height:4px;background:var(--line);border-radius:2px;margin:10px auto 0;}
+.fiche-header{
+  padding:12px 16px;border-bottom:1px solid var(--line);
+  display:flex;align-items:flex-start;gap:10px;
+}
+.fiche-badge{font-size:10px;text-transform:uppercase;font-weight:700;padding:2px 8px;border-radius:3px;color:#fff;flex-shrink:0;margin-top:2px;}
+.fiche-title{flex:1;}
+.fiche-title .fnom{font-size:16px;font-weight:700;}
+.fiche-title .fsub{font-size:12px;color:#666;margin-top:2px;}
+.fiche-close{background:none;border:none;font-size:20px;color:#aaa;cursor:pointer;padding:0 4px;line-height:1;}
+.fiche-body{flex:1;overflow-y:auto;padding:14px 16px;}
+.fiche-info-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#555;margin-bottom:6px;}
+.fiche-info-row a{color:var(--accent);text-decoration:none;}
+.fiche-section{margin-top:16px;}
+.fiche-section h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#999;margin:0 0 8px;font-weight:600;}
+.relance-mini{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 10px;border:1px solid var(--line);border-radius:6px;
+  margin-bottom:6px;font-size:12px;
+}
+.relance-mini .rm-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.relance-mini .rm-info{flex:1;}
+.relance-mini .rm-del{color:#ccc;cursor:pointer;font-size:14px;padding:2px;}
+.relance-mini .rm-del:hover{color:var(--rate);}
+.add-relance-form{margin-top:8px;border:1px solid var(--line);border-radius:6px;padding:10px;}
+.add-relance-form input,.add-relance-form textarea,.add-relance-form select{
+  width:100%;border:1px solid var(--line);border-radius:4px;
+  padding:7px 9px;font-size:12px;font-family:inherit;margin-bottom:6px;
+  background:#fff;color:var(--ink);
+}
+.add-relance-form textarea{resize:vertical;min-height:60px;}
+.add-relance-form .form-row{display:flex;gap:6px;}
+.add-relance-form .form-row button{flex:1;}
+.notes-textarea{
+  width:100%;border:1px solid var(--line);border-radius:4px;
+  padding:8px 9px;font-size:12px;font-family:inherit;
+  min-height:80px;resize:vertical;background:#fff;color:var(--ink);
+}
+
+/* MODAL RELANCE */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:600;display:none;align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex;}
+.modal-box{
+  background:#fff;border-radius:10px;padding:20px;
+  width:min(400px,90vw);max-height:80vh;overflow-y:auto;
+}
+.modal-box h3{margin:0 0 14px;font-size:15px;}
+.modal-box input,.modal-box textarea,.modal-box select{
+  width:100%;border:1px solid var(--line);border-radius:4px;
+  padding:8px 10px;font-size:13px;font-family:inherit;margin-bottom:10px;
+}
+.modal-box textarea{min-height:70px;resize:vertical;}
+.modal-box .modal-btns{display:flex;gap:8px;margin-top:4px;}
+.modal-box .modal-btns button{flex:1;padding:9px;border:none;border-radius:5px;font-size:13px;font-weight:600;cursor:pointer;}
+.modal-box .modal-btns .mok{background:var(--accent);color:#fff;}
+.modal-box .modal-btns .mcancel{background:#eee;color:#555;}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:#ddd;border-radius:3px;}
 </style>
 </head>
 <body>
 <div class="app">
+
+  <!-- TOPBAR -->
   <div class="topbar">
-    <span class="brand">Réseau commercial</span>
+    <span class="brand">Réseau</span>
     <div class="topbar-divider"></div>
-    <button class="import-toggle" id="importToggle">Importer un tableau</button>
-    <div class="topbar-divider" id="legendDivider" style="display:none;"></div>
     <div class="legend-bar" id="legend"></div>
-    <div class="topbar-divider" id="statsDivider" style="display:none;"></div>
-    <div class="stat-pill" id="statsPill" style="display:none;"></div>
-    <button class="btn secondary" id="exportBtn" style="display:none;">Exporter les coordonnées (CSV)</button>
-    <button class="btn" id="fullscreenBtn" style="margin-left:auto;">⛶ Plein écran</button>
+    <div class="topbar-btns">
+      <button class="tbtn ghost" id="importToggle">Import</button>
+      <button class="tbtn ghost" id="calendarToggle">📅 Agenda</button>
+      <button class="tbtn primary" id="fullscreenBtn">⛶</button>
+    </div>
   </div>
 
+  <!-- IMPORT DRAWER -->
   <div class="import-drawer" id="importDrawer">
     <div class="dropzone" id="dropzone">
-      Déposez ou cliquez<br>(.xlsx, .csv)
+      Déposez ou cliquez (.xlsx, .csv)
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
     </div>
     <div class="progress-wrap" id="progressWrap">
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-      <div class="progress-label" id="progressLabel">Géocodage en cours…</div>
+      <div class="progress-label" id="progressLabel"></div>
       <div class="log" id="log"></div>
     </div>
-    <div style="flex:1;font-size:12px;color:#777;line-height:1.6;max-width:340px;">
-      Colonnes reconnues : <b>Nom entité</b>, <b>Catégorie</b> (Client / Prospect / Client raté / Fournisseur / Concurrent notable), <b>Adresse</b>, <b>Code postal</b>, <b>Ville</b>, <b>Pays</b>.<br><br>
-      <b>Important :</b> les colonnes <b>Latitude</b> et <b>Longitude</b> doivent déjà être remplies dans votre fichier. Cet outil n'appelle aucune API externe — il affiche uniquement les coordonnées déjà présentes.
+    <div style="font-size:11px;color:#999;max-width:280px;line-height:1.5;">
+      Colonnes : <b>Nom entité, Catégorie, Adresse, CP, Ville, Pays, Latitude, Longitude</b>.<br>
+      Latitude/Longitude doivent être pré-remplies.<br><br>
+      <button class="tbtn ghost" id="exportBtn" style="display:none;font-size:11px;padding:5px 10px;">Exporter CSV</button>
+      <button class="tbtn ghost" id="exportAgendaBtn" style="font-size:11px;padding:5px 10px;margin-top:4px;">Sauvegarder agenda (JSON)</button>
+      <input type="file" id="importAgendaInput" accept=".json" style="display:none;">
+      <button class="tbtn ghost" id="importAgendaBtn" style="font-size:11px;padding:5px 10px;margin-top:4px;">Restaurer agenda (JSON)</button>
     </div>
   </div>
 
-  <div id="map"></div>
+  <!-- MAIN -->
+  <div class="main">
+    <div id="map"></div>
+
+    <!-- CALENDAR OVERLAY -->
+    <div class="calendar-overlay" id="calendarOverlay">
+      <div class="cal-header">
+        <h2 id="calTitle"></h2>
+        <div class="cal-nav">
+          <button id="calPrev">‹</button>
+          <button id="calToday">Aujourd'hui</button>
+          <button id="calNext">›</button>
+        </div>
+        <button class="tbtn ghost" id="calClose" style="margin-left:8px;">✕ Fermer</button>
+      </div>
+      <div class="cal-body">
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-upcoming">
+          <h3>Prochaines relances</h3>
+          <div id="upcomingList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FICHE PANEL -->
+    <div class="fiche-panel" id="fichePanel">
+      <div class="fiche-handle"></div>
+      <div class="fiche-header">
+        <span class="fiche-badge" id="ficheBadge"></span>
+        <div class="fiche-title">
+          <div class="fnom" id="ficheNom"></div>
+          <div class="fsub" id="ficheSub"></div>
+        </div>
+        <button class="fiche-close" id="ficheClose">✕</button>
+      </div>
+      <div class="fiche-body">
+        <div id="ficheInfo"></div>
+        <div class="fiche-section">
+          <h4>Relances</h4>
+          <div id="ficheRelances"></div>
+          <div class="add-relance-form" id="addRelanceForm">
+            <input type="date" id="relanceDate">
+            <textarea id="relanceNote" placeholder="Note / objet de la relance…"></textarea>
+            <div class="form-row">
+              <button class="tbtn primary" id="relanceSave">Ajouter</button>
+            </div>
+          </div>
+        </div>
+        <div class="fiche-section">
+          <h4>Notes libres</h4>
+          <textarea class="notes-textarea" id="ficheNotes" placeholder="Notes sur cette entité…"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL relance depuis agenda -->
+<div class="modal-overlay" id="relanceModal">
+  <div class="modal-box">
+    <h3 id="modalTitle">Relance</h3>
+    <div id="modalContent"></div>
+    <div class="modal-btns">
+      <button class="mcancel" id="modalClose">Fermer</button>
+    </div>
+  </div>
 </div>
 
 <script>
+// ─── CONSTANTES ───────────────────────────────────────────────
 const CATEGORY_COLORS = {
-  "Client": "#1f6f4a",
-  "Prospect": "#2563a8",
-  "Client raté": "#b3331f",
-  "Fournisseur": "#8a5a1f",
-  "Concurrent notable": "#5c3d8a"
+  "Client":"#1f6f4a","Prospect":"#2563a8","Client raté":"#b3331f",
+  "Fournisseur":"#8a5a1f","Concurrent notable":"#5c3d8a"
 };
 const CATEGORY_ORDER = ["Client","Prospect","Client raté","Fournisseur","Concurrent notable"];
+const LS_AGENDA = 'rc_agenda_v1';
+const LS_NOTES  = 'rc_notes_v1';
 
-let map = L.map('map', {zoomControl:true}).setView([46.6, 2.4], 6);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '© OpenStreetMap',
-  maxZoom: 18
-}).addTo(map);
+function colorFor(cat){ return CATEGORY_COLORS[cat]||"#888"; }
 
-window.addEventListener('resize', () => map.invalidateSize());
-const mapResizeObserver = new ResizeObserver(() => map.invalidateSize());
-mapResizeObserver.observe(document.getElementById('map'));
-
+// ─── STATE ────────────────────────────────────────────────────
 let entities = [];
 let markers = [];
 let activeCategories = new Set(CATEGORY_ORDER);
+let currentEntity = null;
+let calDate = new Date();
 
-function colorFor(cat){
-  return CATEGORY_COLORS[cat] || "#888";
+// ─── AGENDA (localStorage) ───────────────────────────────────
+function loadAgenda(){ try{return JSON.parse(localStorage.getItem(LS_AGENDA)||'{}')}catch{return{}} }
+function saveAgenda(a){ localStorage.setItem(LS_AGENDA, JSON.stringify(a)); }
+function loadNotes(){  try{return JSON.parse(localStorage.getItem(LS_NOTES)||'{}')}catch{return{}} }
+function saveNotes(n){ localStorage.setItem(LS_NOTES, JSON.stringify(n)); }
+
+function addRelance(entityKey, date, note){
+  const a = loadAgenda();
+  if(!a[entityKey]) a[entityKey]=[];
+  a[entityKey].push({id: Date.now()+'', date, note});
+  saveAgenda(a);
 }
+function deleteRelance(entityKey, id){
+  const a = loadAgenda();
+  if(a[entityKey]) a[entityKey] = a[entityKey].filter(r=>r.id!==id);
+  saveAgenda(a);
+}
+function getRelances(entityKey){ return (loadAgenda()[entityKey]||[]).sort((a,b)=>a.date.localeCompare(b.date)); }
+function getAllRelances(){
+  const a = loadAgenda(); const all=[];
+  for(const k in a){ a[k].forEach(r=>all.push({...r, entityKey:k})); }
+  return all.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function entityKey(e){ return e.nom+'__'+e.ville; }
 
+// ─── MAP ──────────────────────────────────────────────────────
+const map = L.map('map',{zoomControl:true}).setView([46.6,2.4],6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:18}).addTo(map);
+window.addEventListener('resize',()=>map.invalidateSize());
+new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById('map'));
+
+// ─── NORMALISATION ────────────────────────────────────────────
 function normalizeCategory(raw){
   if(!raw) return "Prospect";
   const v = raw.toString().trim().toLowerCase();
-  if(v.includes("raté") || v.includes("rate") || v.includes("perdu")) return "Client raté";
+  if(v.includes("raté")||v.includes("rate")||v.includes("perdu")) return "Client raté";
   if(v.includes("fourniss")) return "Fournisseur";
   if(v.includes("concurr")) return "Concurrent notable";
   if(v.includes("client")) return "Client";
   if(v.includes("prospect")) return "Prospect";
   return raw.toString().trim();
 }
-
-function findCol(headers, candidates){
-  const lower = headers.map(h => (h||"").toString().toLowerCase().trim());
-  for(const cand of candidates){
-    const idx = lower.findIndex(h => h === cand);
-    if(idx !== -1) return idx;
-  }
-  for(const cand of candidates){
-    const idx = lower.findIndex(h => h.includes(cand));
-    if(idx !== -1) return idx;
-  }
+function findCol(headers,candidates){
+  const lower=headers.map(h=>(h||"").toString().toLowerCase().trim());
+  for(const c of candidates){const i=lower.findIndex(h=>h===c);if(i!==-1)return i;}
+  for(const c of candidates){const i=lower.findIndex(h=>h.includes(c));if(i!==-1)return i;}
   return -1;
 }
 
-function log(msg, isErr){
-  const el = document.getElementById('log');
-  const line = document.createElement('div');
-  if(isErr) line.className = 'err';
-  line.textContent = msg;
-  el.appendChild(line);
-  el.scrollTop = el.scrollHeight;
+// ─── IMPORT ───────────────────────────────────────────────────
+function logMsg(msg,isErr){
+  const el=document.getElementById('log');
+  const d=document.createElement('div');
+  if(isErr)d.className='err';
+  d.textContent=msg; el.appendChild(d); el.scrollTop=el.scrollHeight;
 }
 
-async function geocode(address){
-  try{
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(address)}`;
-    const res = await fetch(url, {headers:{'Accept-Language':'fr'}});
-    const data = await res.json();
-    if(data && data.length > 0){
-      return {lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon)};
-    }
-    return null;
-  }catch(e){
-    return null;
+function processRows(rows){
+  const headers=rows[0];
+  const dataRows=rows.slice(1).filter(r=>r.some(c=>c!==undefined&&c!==""));
+  const get=(row,idx)=>idx===-1?"":(row[idx]??'').toString().trim();
+  const colName=findCol(headers,["nom entité","nom","entité","client"]);
+  const colCat=findCol(headers,["catégorie","categorie","type"]);
+  const colSecteur=findCol(headers,["secteur"]);
+  const colContact=findCol(headers,["contact"]);
+  const colTel=findCol(headers,["téléphone","telephone","tel"]);
+  const colAdresse=findCol(headers,["adresse"]);
+  const colCP=findCol(headers,["code postal","cp"]);
+  const colVille=findCol(headers,["ville"]);
+  const colPays=findCol(headers,["pays"]);
+  const colLat=findCol(headers,["latitude","lat"]);
+  const colLng=findCol(headers,["longitude","lng","long"]);
+  const colNotes=findCol(headers,["ca / notes","notes","ca"]);
+  const parsed=dataRows.map(row=>({
+    nom:get(row,colName)||"(sans nom)",
+    categorie:normalizeCategory(get(row,colCat)),
+    secteur:get(row,colSecteur),contact:get(row,colContact),tel:get(row,colTel),
+    adresse:get(row,colAdresse),cp:get(row,colCP),ville:get(row,colVille),
+    pays:get(row,colPays)||"France",
+    lat:get(row,colLat)?parseFloat(get(row,colLat)):null,
+    lng:get(row,colLng)?parseFloat(get(row,colLng)):null,
+    notes:get(row,colNotes)
+  })).filter(e=>e.nom&&(e.ville||e.adresse));
+  document.getElementById('importDrawer').classList.add('open');
+  document.getElementById('progressWrap').classList.add('active');
+  document.getElementById('log').innerHTML='';
+  const withCoords=parsed.filter(e=>e.lat&&e.lng&&!isNaN(e.lat)&&!isNaN(e.lng));
+  const without=parsed.filter(e=>!e.lat||!e.lng||isNaN(e.lat)||isNaN(e.lng));
+  withCoords.forEach(e=>logMsg(`✓ ${e.nom} — ${e.ville}`));
+  without.forEach(e=>logMsg(`✗ Sans coordonnées : ${e.nom}`,true));
+  document.getElementById('progressFill').style.width='100%';
+  document.getElementById('progressLabel').textContent=`${withCoords.length}/${parsed.length} affichées`;
+  entities=withCoords;
+  renderAll();
+  document.getElementById('exportBtn').style.display='inline-block';
+}
+
+function handleFile(file){
+  const name=file.name.toLowerCase();
+  if(name.endsWith('.csv')){
+    const r=new FileReader();
+    r.onload=e=>{const p=Papa.parse(e.target.result,{skipEmptyLines:true});processRows(p.data);};
+    r.readAsText(file);
+  }else{
+    const r=new FileReader();
+    r.onload=e=>{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const sheet=wb.Sheets[wb.SheetNames[0]];
+      processRows(XLSX.utils.sheet_to_json(sheet,{header:1,defval:""}));
+    };
+    r.readAsArrayBuffer(file);
   }
 }
 
-function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
-
-async function processRows(rows){
-  const headers = rows[0];
-  const dataRows = rows.slice(1).filter(r => r.some(c => c !== undefined && c !== ""));
-
-  const colName = findCol(headers, ["nom entité","nom","entité","client"]);
-  const colCat = findCol(headers, ["catégorie","categorie","type"]);
-  const colSecteur = findCol(headers, ["secteur"]);
-  const colContact = findCol(headers, ["contact"]);
-  const colTel = findCol(headers, ["téléphone","telephone","tel"]);
-  const colAdresse = findCol(headers, ["adresse"]);
-  const colCP = findCol(headers, ["code postal","cp"]);
-  const colVille = findCol(headers, ["ville"]);
-  const colPays = findCol(headers, ["pays"]);
-  const colLat = findCol(headers, ["latitude","lat"]);
-  const colLng = findCol(headers, ["longitude","lng","long"]);
-  const colNotes = findCol(headers, ["ca / notes","notes","ca"]);
-
-  const get = (row, idx) => idx === -1 ? "" : (row[idx] ?? "").toString().trim();
-
-  const parsed = dataRows.map(row => ({
-    nom: get(row, colName) || "(sans nom)",
-    categorie: normalizeCategory(get(row, colCat)),
-    secteur: get(row, colSecteur),
-    contact: get(row, colContact),
-    tel: get(row, colTel),
-    adresse: get(row, colAdresse),
-    cp: get(row, colCP),
-    ville: get(row, colVille),
-    pays: get(row, colPays) || "France",
-    lat: get(row, colLat) ? parseFloat(get(row, colLat)) : null,
-    lng: get(row, colLng) ? parseFloat(get(row, colLng)) : null,
-    notes: get(row, colNotes)
-  })).filter(e => e.nom && (e.ville || e.adresse));
-
-  document.getElementById('importDrawer').classList.add('open');
-  document.getElementById('progressWrap').classList.add('active');
-  document.getElementById('log').innerHTML = '';
-
-  const total = parsed.length;
-  const withCoords = parsed.filter(e => e.lat && e.lng && !isNaN(e.lat) && !isNaN(e.lng));
-  const withoutCoords = parsed.filter(e => !e.lat || !e.lng || isNaN(e.lat) || isNaN(e.lng));
-
-  withCoords.forEach(e => log(`✓ ${e.nom} — ${e.ville} (coordonnées déjà présentes)`));
-  withoutCoords.forEach(e => log(`✗ Pas de coordonnées : ${e.nom} — ajoutez Latitude/Longitude dans le fichier`, true));
-
-  updateProgress(total, total);
-
-  entities = withCoords;
-  document.getElementById('progressLabel').textContent = `${entities.length}/${total} affichées sur la carte`;
-  renderAll();
-  document.getElementById('exportBtn').style.display = 'block';
-}
-
-function updateProgress(done, total){
-  const pct = total > 0 ? Math.round((done/total)*100) : 0;
-  document.getElementById('progressFill').style.width = pct + '%';
-  document.getElementById('progressLabel').textContent = `Géocodage… ${done}/${total}`;
-}
-
+// ─── RENDER MAP ───────────────────────────────────────────────
 function renderAll(){
   map.invalidateSize();
-  markers.forEach(m => map.removeLayer(m));
-  markers = [];
-
-  entities.forEach(e => {
+  markers.forEach(m=>map.removeLayer(m));
+  markers=[];
+  entities.forEach(e=>{
     if(!activeCategories.has(e.categorie)) return;
-    const color = colorFor(e.categorie);
-    const icon = L.divIcon({
-      className: 'custom-marker',
-      html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);"></div>`,
-      iconSize: [14, 14],
-      iconAnchor: [7, 7],
-      popupAnchor: [0, -7]
-    });
-    const marker = L.marker([e.lat, e.lng], {icon: icon});
-    const popup = `
-      <div>
-        <span class="badge" style="background:${color}">${e.categorie}</span>
-        <b>${e.nom}</b>
-        ${e.secteur ? e.secteur + '<br>' : ''}
-        ${e.contact ? '👤 ' + e.contact + '<br>' : ''}
-        ${e.tel ? '📞 ' + e.tel + '<br>' : ''}
-        ${[e.adresse, e.cp, e.ville].filter(Boolean).join(', ')}
-        ${e.notes ? '<br><i>' + e.notes + '</i>' : ''}
-      </div>`;
-    marker.bindPopup(popup, {autoPan: false});
+    const color=colorFor(e.categorie);
+    const hasRelances=getRelances(entityKey(e)).length>0;
+    const html=`<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);position:relative;">
+      ${hasRelances?'<div style="position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:#f59e0b;border:1px solid #fff;"></div>':''}
+    </div>`;
+    const icon=L.divIcon({className:'custom-marker',html,iconSize:[14,14],iconAnchor:[7,7],popupAnchor:[0,-10]});
+    const marker=L.marker([e.lat,e.lng],{icon});
+    marker.on('click',()=>openFiche(e));
     marker.addTo(map);
     markers.push(marker);
   });
-
-  if(entities.length > 0){
-    const visible = entities.filter(e => activeCategories.has(e.categorie));
-    if(visible.length > 0){
-      const bounds = L.latLngBounds(visible.map(e => [e.lat, e.lng]));
-      map.fitBounds(bounds, {padding:[40,40]});
+  if(entities.length>0){
+    const visible=entities.filter(e=>activeCategories.has(e.categorie));
+    if(visible.length>0){
+      const bounds=L.latLngBounds(visible.map(e=>[e.lat,e.lng]));
+      map.fitBounds(bounds,{padding:[40,40]});
     }
   }
-
   renderLegend();
-  renderStats();
 }
 
 function renderLegend(){
-  const el = document.getElementById('legend');
-  document.getElementById('legendDivider').style.display = 'block';
-  el.innerHTML = '';
-  CATEGORY_ORDER.forEach(cat => {
-    const count = entities.filter(e => e.categorie === cat).length;
-    const item = document.createElement('div');
-    item.className = 'legend-item' + (activeCategories.has(cat) ? '' : ' off');
-    item.innerHTML = `<span class="legend-dot" style="background:${colorFor(cat)}"></span>${cat}<span class="legend-count">${count}</span>`;
-    item.onclick = () => {
+  const el=document.getElementById('legend');
+  el.innerHTML='';
+  CATEGORY_ORDER.forEach(cat=>{
+    const count=entities.filter(e=>e.categorie===cat).length;
+    const item=document.createElement('div');
+    item.className='legend-item'+(activeCategories.has(cat)?'':' off');
+    item.innerHTML=`<span class="legend-dot" style="background:${colorFor(cat)}"></span>${cat}<span class="legend-count">${count}</span>`;
+    item.onclick=()=>{
       if(activeCategories.has(cat)) activeCategories.delete(cat);
       else activeCategories.add(cat);
       renderAll();
@@ -446,92 +468,272 @@ function renderLegend(){
   });
 }
 
-function renderStats(){
-  document.getElementById('statsDivider').style.display = 'block';
-  const pill = document.getElementById('statsPill');
-  pill.style.display = 'inline-block';
-  pill.innerHTML = `<b>${entities.length}</b> entités affichées`;
+// ─── FICHE PANEL ─────────────────────────────────────────────
+function openFiche(e){
+  currentEntity=e;
+  const color=colorFor(e.categorie);
+  document.getElementById('ficheBadge').textContent=e.categorie;
+  document.getElementById('ficheBadge').style.background=color;
+  document.getElementById('ficheNom').textContent=e.nom;
+  document.getElementById('ficheSub').textContent=[e.secteur,e.ville].filter(Boolean).join(' · ');
+  const info=[];
+  if(e.contact) info.push(`<div class="fiche-info-row">👤 ${e.contact}</div>`);
+  if(e.tel) info.push(`<div class="fiche-info-row">📞 <a href="tel:${e.tel}">${e.tel}</a></div>`);
+  const addrParts=[e.adresse,e.cp,e.ville,e.pays].filter(Boolean).join(', ');
+  if(addrParts) info.push(`<div class="fiche-info-row">📍 ${addrParts}</div>`);
+  if(e.notes) info.push(`<div class="fiche-info-row" style="color:#888;font-size:11px;font-style:italic;">${e.notes}</div>`);
+  document.getElementById('ficheInfo').innerHTML=info.join('');
+  // notes libres
+  const notes=loadNotes();
+  const key=entityKey(e);
+  document.getElementById('ficheNotes').value=notes[key]||'';
+  // date par défaut = demain
+  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
+  document.getElementById('relanceDate').value=tomorrow.toISOString().split('T')[0];
+  document.getElementById('relanceNote').value='';
+  renderFicheRelances();
+  document.getElementById('fichePanel').classList.add('open');
 }
 
-document.getElementById('importToggle').addEventListener('click', () => {
-  document.getElementById('importDrawer').classList.toggle('open');
+function renderFicheRelances(){
+  if(!currentEntity) return;
+  const key=entityKey(currentEntity);
+  const relances=getRelances(key);
+  const container=document.getElementById('ficheRelances');
+  container.innerHTML='';
+  if(relances.length===0){
+    container.innerHTML='<div style="font-size:12px;color:#aaa;margin-bottom:8px;">Aucune relance planifiée</div>';
+    return;
+  }
+  relances.forEach(r=>{
+    const d=document.createElement('div');
+    d.className='relance-mini';
+    const dateStr=new Date(r.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+    const isPast=r.date<new Date().toISOString().split('T')[0];
+    d.innerHTML=`
+      <span class="rm-dot" style="background:${isPast?'#ccc':colorFor(currentEntity.categorie)}"></span>
+      <div class="rm-info">
+        <div style="font-weight:600;${isPast?'color:#aaa;text-decoration:line-through;':''}">${dateStr}</div>
+        ${r.note?`<div style="color:#666;">${r.note}</div>`:''}
+      </div>
+      <span class="rm-del" data-id="${r.id}">🗑</span>`;
+    d.querySelector('.rm-del').onclick=ev=>{
+      ev.stopPropagation();
+      deleteRelance(key,r.id);
+      renderFicheRelances();
+      renderAll();
+    };
+    container.appendChild(d);
+  });
+}
+
+document.getElementById('relanceSave').addEventListener('click',()=>{
+  if(!currentEntity) return;
+  const date=document.getElementById('relanceDate').value;
+  const note=document.getElementById('relanceNote').value.trim();
+  if(!date){alert('Choisissez une date.');return;}
+  addRelance(entityKey(currentEntity),date,note);
+  document.getElementById('relanceDate').value='';
+  document.getElementById('relanceNote').value='';
+  renderFicheRelances();
+  renderAll();
 });
 
-document.getElementById('fullscreenBtn').addEventListener('click', () => {
-  const el = document.documentElement;
+document.getElementById('ficheNotes').addEventListener('input',function(){
+  if(!currentEntity) return;
+  const notes=loadNotes();
+  notes[entityKey(currentEntity)]=this.value;
+  saveNotes(notes);
+});
+
+document.getElementById('ficheClose').addEventListener('click',()=>{
+  document.getElementById('fichePanel').classList.remove('open');
+  currentEntity=null;
+});
+
+// ─── CALENDAR ─────────────────────────────────────────────────
+function openCalendar(){
+  document.getElementById('calendarOverlay').classList.add('open');
+  renderCalendar();
+}
+function closeCalendar(){ document.getElementById('calendarOverlay').classList.remove('open'); }
+
+function renderCalendar(){
+  const year=calDate.getFullYear(), month=calDate.getMonth();
+  const MONTHS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  document.getElementById('calTitle').textContent=`${MONTHS[month]} ${year}`;
+  const grid=document.getElementById('calGrid');
+  grid.innerHTML='';
+  ['Lu','Ma','Me','Je','Ve','Sa','Di'].forEach(d=>{
+    const el=document.createElement('div');
+    el.className='cal-day-name';el.textContent=d;grid.appendChild(el);
+  });
+  const firstDay=new Date(year,month,1);
+  const startDay=(firstDay.getDay()+6)%7; // lundi=0
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const daysInPrev=new Date(year,month,0).getDate();
+  const today=new Date().toISOString().split('T')[0];
+  const allRelances=getAllRelances();
+  // prev month
+  for(let i=startDay-1;i>=0;i--){
+    const d=document.createElement('div');
+    d.className='cal-day other-month';
+    d.innerHTML=`<div class="day-num">${daysInPrev-i}</div>`;
+    grid.appendChild(d);
+  }
+  for(let day=1;day<=daysInMonth;day++){
+    const dateStr=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const d=document.createElement('div');
+    d.className='cal-day'+(dateStr===today?' today':'');
+    const dayRelances=allRelances.filter(r=>r.date===dateStr);
+    let html=`<div class="day-num">${day}</div>`;
+    dayRelances.slice(0,3).forEach(r=>{
+      const ent=entities.find(e=>entityKey(e)===r.entityKey);
+      const color=ent?colorFor(ent.categorie):'#888';
+      const label=ent?ent.nom.split(' ')[0]:'?';
+      html+=`<div class="cal-event" style="background:${color}" data-id="${r.id}" data-key="${r.entityKey}">${label}</div>`;
+    });
+    if(dayRelances.length>3) html+=`<div style="font-size:8px;color:#999;">+${dayRelances.length-3}</div>`;
+    d.innerHTML=html;
+    d.querySelectorAll('.cal-event').forEach(el=>{
+      el.onclick=ev=>{ev.stopPropagation();showRelanceModal(el.dataset.key,el.dataset.id);};
+    });
+    grid.appendChild(d);
+  }
+  // fill rest
+  const total=startDay+daysInMonth;
+  const remaining=(7-total%7)%7;
+  for(let i=1;i<=remaining;i++){
+    const d=document.createElement('div');
+    d.className='cal-day other-month';
+    d.innerHTML=`<div class="day-num">${i}</div>`;
+    grid.appendChild(d);
+  }
+  // upcoming
+  const upcoming=document.getElementById('upcomingList');
+  upcoming.innerHTML='';
+  const future=allRelances.filter(r=>r.date>=today).slice(0,10);
+  if(future.length===0){
+    upcoming.innerHTML='<div style="font-size:12px;color:#aaa;">Aucune relance à venir</div>';
+  } else {
+    future.forEach(r=>{
+      const ent=entities.find(e=>entityKey(e)===r.entityKey);
+      const color=ent?colorFor(ent.categorie):'#888';
+      const dateStr=new Date(r.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+      const row=document.createElement('div');
+      row.className='relance-row';
+      row.innerHTML=`
+        <span class="relance-dot" style="background:${color}"></span>
+        <div class="relance-info">
+          <div class="ri-nom">${ent?ent.nom:r.entityKey}</div>
+          ${r.note?`<div class="ri-note">${r.note}</div>`:''}
+          <div class="ri-date">${dateStr}</div>
+        </div>
+        <span class="relance-del" data-id="${r.id}" data-key="${r.entityKey}">🗑</span>`;
+      row.querySelector('.relance-del').onclick=ev=>{
+        ev.stopPropagation();
+        deleteRelance(r.entityKey,r.id);
+        renderCalendar();
+        renderAll();
+      };
+      row.onclick=()=>showRelanceModal(r.entityKey,r.id);
+      upcoming.appendChild(row);
+    });
+  }
+}
+
+function showRelanceModal(entityKey,relanceId){
+  const ent=entities.find(e=>entityKey_(e)===entityKey);
+  const agenda=loadAgenda();
+  const relance=(agenda[entityKey]||[]).find(r=>r.id===relanceId);
+  if(!relance) return;
+  const color=ent?colorFor(ent.categorie):'#888';
+  const dateStr=new Date(relance.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('modalTitle').textContent=ent?ent.nom:entityKey;
+  document.getElementById('modalContent').innerHTML=`
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+      <span style="width:10px;height:10px;border-radius:50%;background:${color};display:inline-block;"></span>
+      <span style="font-size:13px;font-weight:600;">${dateStr}</span>
+    </div>
+    ${relance.note?`<div style="font-size:13px;color:#555;background:var(--paper);padding:10px;border-radius:6px;">${relance.note}</div>`:'<div style="color:#aaa;font-size:12px;">Pas de note</div>'}
+    ${ent?`<div style="margin-top:12px;font-size:12px;color:#888;">${ent.categorie}${ent.ville?' · '+ent.ville:''}</div>`:''}
+    <div style="margin-top:14px;">
+      <button class="tbtn ghost" style="font-size:12px;color:var(--rate);border-color:var(--rate);" onclick="deleteRelance('${entityKey}','${relanceId}');closeModal();renderCalendar();renderAll();">Supprimer cette relance</button>
+    </div>`;
+  document.getElementById('relanceModal').classList.add('open');
+}
+// alias pour éviter conflit avec variable
+function entityKey_(e){ return e.nom+'__'+e.ville; }
+
+function closeModal(){ document.getElementById('relanceModal').classList.remove('open'); }
+
+// ─── SAUVEGARDE / RESTAURATION AGENDA ─────────────────────────
+document.getElementById('exportAgendaBtn').addEventListener('click',()=>{
+  const data={agenda:loadAgenda(),notes:loadNotes()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download='agenda_commercial.json';
+  link.click();
+});
+document.getElementById('importAgendaBtn').addEventListener('click',()=>document.getElementById('importAgendaInput').click());
+document.getElementById('importAgendaInput').addEventListener('change',e=>{
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(data.agenda) localStorage.setItem(LS_AGENDA,JSON.stringify(data.agenda));
+      if(data.notes) localStorage.setItem(LS_NOTES,JSON.stringify(data.notes));
+      alert('Agenda restauré avec succès.');
+      renderAll();
+    }catch{alert('Fichier JSON invalide.');}
+  };
+  r.readAsText(file);
+});
+
+// ─── EVENTS ───────────────────────────────────────────────────
+document.getElementById('importToggle').addEventListener('click',()=>document.getElementById('importDrawer').classList.toggle('open'));
+document.getElementById('calendarToggle').addEventListener('click',openCalendar);
+document.getElementById('calClose').addEventListener('click',closeCalendar);
+document.getElementById('calPrev').addEventListener('click',()=>{calDate.setMonth(calDate.getMonth()-1);renderCalendar();});
+document.getElementById('calNext').addEventListener('click',()=>{calDate.setMonth(calDate.getMonth()+1);renderCalendar();});
+document.getElementById('calToday').addEventListener('click',()=>{calDate=new Date();renderCalendar();});
+document.getElementById('modalClose').addEventListener('click',closeModal);
+
+document.getElementById('fullscreenBtn').addEventListener('click',()=>{
+  const el=document.documentElement;
   if(!document.fullscreenElement){
-    const request = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-    if(request){
-      request.call(el).catch(() => {
-        alert("Le plein écran a été bloqué par le navigateur ou par la fenêtre Claude. Essayez d'ouvrir cet artifact dans un nouvel onglet, puis réessayez.");
-      });
-    }else{
-      alert("Le plein écran n'est pas supporté dans ce contexte.");
-    }
+    const req=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen;
+    if(req) req.call(el).catch(()=>{});
   }else{
-    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+    const exit=document.exitFullscreen||document.webkitExitFullscreen;
     if(exit) exit.call(document);
   }
 });
-
-document.addEventListener('fullscreenchange', () => {
-  const btn = document.getElementById('fullscreenBtn');
-  btn.textContent = document.fullscreenElement ? '✕ Quitter le plein écran' : '⛶ Plein écran';
-  setTimeout(() => map.invalidateSize(), 100);
+document.addEventListener('fullscreenchange',()=>{
+  document.getElementById('fullscreenBtn').textContent=document.fullscreenElement?'✕':'⛶';
+  setTimeout(()=>map.invalidateSize(),100);
 });
 
-document.getElementById('dropzone').addEventListener('click', () => {
-  document.getElementById('fileInput').click();
+document.getElementById('dropzone').addEventListener('click',()=>document.getElementById('fileInput').click());
+document.getElementById('dropzone').addEventListener('dragover',e=>{e.preventDefault();e.currentTarget.classList.add('drag');});
+document.getElementById('dropzone').addEventListener('dragleave',e=>e.currentTarget.classList.remove('drag'));
+document.getElementById('dropzone').addEventListener('drop',e=>{
+  e.preventDefault();e.currentTarget.classList.remove('drag');
+  const f=e.dataTransfer.files[0];if(f)handleFile(f);
 });
-document.getElementById('dropzone').addEventListener('dragover', e => {
-  e.preventDefault();
-  e.currentTarget.classList.add('drag');
-});
-document.getElementById('dropzone').addEventListener('dragleave', e => {
-  e.currentTarget.classList.remove('drag');
-});
-document.getElementById('dropzone').addEventListener('drop', e => {
-  e.preventDefault();
-  e.currentTarget.classList.remove('drag');
-  const file = e.dataTransfer.files[0];
-  if(file) handleFile(file);
-});
-document.getElementById('fileInput').addEventListener('change', e => {
-  const file = e.target.files[0];
-  if(file) handleFile(file);
+document.getElementById('fileInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)handleFile(f);});
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  const headers=["Nom entité","Catégorie","Secteur","Contact","Téléphone","Adresse","Code postal","Ville","Pays","Latitude","Longitude","CA / Notes"];
+  const rows=entities.map(e=>[e.nom,e.categorie,e.secteur,e.contact,e.tel,e.adresse,e.cp,e.ville,e.pays,e.lat,e.lng,e.notes]);
+  const csv=Papa.unparse([headers,...rows]);
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='entites.csv';link.click();
 });
 
-function handleFile(file){
-  const name = file.name.toLowerCase();
-  if(name.endsWith('.csv')){
-    const reader = new FileReader();
-    reader.onload = evt => {
-      const parsed = Papa.parse(evt.target.result, {skipEmptyLines:true});
-      processRows(parsed.data);
-    };
-    reader.readAsText(file);
-  }else{
-    const reader = new FileReader();
-    reader.onload = evt => {
-      const wb = XLSX.read(evt.target.result, {type:'array'});
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:""});
-      processRows(rows);
-    };
-    reader.readAsArrayBuffer(file);
-  }
-}
-
-document.getElementById('exportBtn').addEventListener('click', () => {
-  const headers = ["Nom entité","Catégorie","Secteur","Contact","Téléphone","Adresse","Code postal","Ville","Pays","Latitude","Longitude","CA / Notes"];
-  const rows = entities.map(e => [e.nom,e.categorie,e.secteur,e.contact,e.tel,e.adresse,e.cp,e.ville,e.pays,e.lat,e.lng,e.notes]);
-  const csv = Papa.unparse([headers, ...rows]);
-  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'entites_geocodees.csv';
-  link.click();
-});
+// fermer fiche si clic sur la carte
+map.on('click',()=>{ document.getElementById('fichePanel').classList.remove('open'); currentEntity=null; });
 </script>
 </body>
 </html>
