@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carte réseau commercial</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root{
+    --ink:#1b1f23;
+    --paper:#f6f5f1;
+    --line:#d8d4cb;
+    --accent:#1f4b3f;
+    --client:#1f6f4a;
+    --prospect:#2563a8;
+    --rate:#b3331f;
+    --fournisseur:#8a5a1f;
+    --concurrent:#5c3d8a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Helvetica Neue',Arial,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    height:100%;
+    overflow:hidden;
+  }
+  html{height:100%;}
+  .app{
+    display:flex;
+    flex-direction:column;
+    height:100%;
+  }
+  .topbar{
+    background:#fff;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    gap:24px;
+    padding:10px 18px;
+    flex-wrap:wrap;
+    z-index:10;
+  }
+  .brand{
+    font-size:13px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:var(--accent);
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .topbar-group{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .topbar-divider{
+    width:1px;
+    height:24px;
+    background:var(--line);
+  }
+  .legend-bar{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  .stat-pill{
+    font-size:12px;
+    color:#666;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:4px 12px;
+    white-space:nowrap;
+  }
+  .stat-pill b{color:var(--ink);}
+  .import-toggle{
+    font-size:12px;
+    color:var(--accent);
+    background:none;
+    border:1px solid var(--accent);
+    border-radius:20px;
+    padding:6px 14px;
+    cursor:pointer;
+    white-space:nowrap;
+    font-weight:600;
+  }
+  .import-toggle:hover{background:#f0f3f1;}
+  .import-drawer{
+    display:none;
+    background:#fff;
+    border-bottom:1px solid var(--line);
+    padding:16px 18px;
+    gap:24px;
+    align-items:flex-start;
+  }
+  .import-drawer.open{display:flex;}
+  .import-drawer .dropzone{
+    width:260px;
+    flex-shrink:0;
+  }
+  .import-drawer .progress-wrap{
+    flex:1;
+    margin-top:0;
+    max-width:480px;
+  }
+  #map{flex:1;width:100%;}
+  .custom-marker{
+    background:transparent;
+    border:none;
+  }
+  .leaflet-popup-content{font-size:13px;line-height:1.5;}
+  .leaflet-popup-content b{display:block;font-size:14px;margin-bottom:3px;}
+  .badge{
+    display:inline-block;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+    font-weight:700;
+    padding:2px 7px;
+    border-radius:3px;
+    color:#fff;
+    margin-bottom:5px;
+  }
+  .dropzone{
+    border:1.5px dashed var(--line);
+    border-radius:6px;
+    padding:14px 12px;
+    text-align:center;
+    font-size:12px;
+    color:#777;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .dropzone:hover, .dropzone.drag{
+    border-color:var(--accent);
+    background:#f0f3f1;
+    color:var(--accent);
+  }
+  input[type=file]{display:none;}
+  .btn{
+    padding:8px 16px;
+    border:none;
+    border-radius:5px;
+    background:var(--accent);
+    color:#fff;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.15s;
+    white-space:nowrap;
+  }
+  .btn:hover{background:#163a31;}
+  .btn:disabled{background:#ccc;cursor:not-allowed;}
+  .btn.secondary{
+    background:#fff;
+    color:var(--accent);
+    border:1px solid var(--accent);
+  }
+  .btn.secondary:hover{background:#f0f3f1;}
+  .progress-wrap{
+    display:none;
+  }
+  .progress-wrap.active{display:block;}
+  .progress-bar{
+    height:6px;
+    background:#eee;
+    border-radius:3px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:var(--accent);
+    width:0%;
+    transition:width .2s;
+  }
+  .progress-label{
+    font-size:11px;
+    color:#888;
+    margin-top:6px;
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+  }
+  .legend-dot{
+    width:10px;height:10px;border-radius:50%;flex-shrink:0;
+  }
+  .legend-count{
+    font-size:11px;
+    color:#999;
+    font-weight:600;
+  }
+  .legend-item.off{opacity:.35;}
+  .log{
+    font-size:11px;
+    color:#999;
+    max-height:90px;
+    overflow-y:auto;
+    margin-top:8px;
+    line-height:1.5;
+  }
+  .log .err{color:var(--rate);}
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:#ddd;border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <span class="brand">Réseau commercial</span>
+    <div class="topbar-divider"></div>
+    <button class="import-toggle" id="importToggle">Importer un tableau</button>
+    <div class="topbar-divider" id="legendDivider" style="display:none;"></div>
+    <div class="legend-bar" id="legend"></div>
+    <div class="topbar-divider" id="statsDivider" style="display:none;"></div>
+    <div class="stat-pill" id="statsPill" style="display:none;"></div>
+    <button class="btn secondary" id="exportBtn" style="display:none;">Exporter les coordonnées (CSV)</button>
+    <button class="btn" id="fullscreenBtn" style="margin-left:auto;">⛶ Plein écran</button>
+  </div>
+
+  <div class="import-drawer" id="importDrawer">
+    <div class="dropzone" id="dropzone">
+      Déposez ou cliquez<br>(.xlsx, .csv)
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+    </div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">Géocodage en cours…</div>
+      <div class="log" id="log"></div>
+    </div>
+    <div style="flex:1;font-size:12px;color:#777;line-height:1.6;max-width:340px;">
+      Colonnes reconnues : <b>Nom entité</b>, <b>Catégorie</b> (Client / Prospect / Client raté / Fournisseur / Concurrent notable), <b>Adresse</b>, <b>Code postal</b>, <b>Ville</b>, <b>Pays</b>.<br><br>
+      <b>Important :</b> les colonnes <b>Latitude</b> et <b>Longitude</b> doivent déjà être remplies dans votre fichier. Cet outil n'appelle aucune API externe — il affiche uniquement les coordonnées déjà présentes.
+    </div>
+  </div>
+
+  <div id="map"></div>
+</div>
+
+<script>
+const CATEGORY_COLORS = {
+  "Client": "#1f6f4a",
+  "Prospect": "#2563a8",
+  "Client raté": "#b3331f",
+  "Fournisseur": "#8a5a1f",
+  "Concurrent notable": "#5c3d8a"
+};
+const CATEGORY_ORDER = ["Client","Prospect","Client raté","Fournisseur","Concurrent notable"];
+
+let map = L.map('map', {zoomControl:true}).setView([46.6, 2.4], 6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap',
+  maxZoom: 18
+}).addTo(map);
+
+window.addEventListener('resize', () => map.invalidateSize());
+const mapResizeObserver = new ResizeObserver(() => map.invalidateSize());
+mapResizeObserver.observe(document.getElementById('map'));
+
+let entities = [];
+let markers = [];
+let activeCategories = new Set(CATEGORY_ORDER);
+
+function colorFor(cat){
+  return CATEGORY_COLORS[cat] || "#888";
+}
+
+function normalizeCategory(raw){
+  if(!raw) return "Prospect";
+  const v = raw.toString().trim().toLowerCase();
+  if(v.includes("raté") || v.includes("rate") || v.includes("perdu")) return "Client raté";
+  if(v.includes("fourniss")) return "Fournisseur";
+  if(v.includes("concurr")) return "Concurrent notable";
+  if(v.includes("client")) return "Client";
+  if(v.includes("prospect")) return "Prospect";
+  return raw.toString().trim();
+}
+
+function findCol(headers, candidates){
+  const lower = headers.map(h => (h||"").toString().toLowerCase().trim());
+  for(const cand of candidates){
+    const idx = lower.findIndex(h => h === cand);
+    if(idx !== -1) return idx;
+  }
+  for(const cand of candidates){
+    const idx = lower.findIndex(h => h.includes(cand));
+    if(idx !== -1) return idx;
+  }
+  return -1;
+}
+
+function log(msg, isErr){
+  const el = document.getElementById('log');
+  const line = document.createElement('div');
+  if(isErr) line.className = 'err';
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+async function geocode(address){
+  try{
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(address)}`;
+    const res = await fetch(url, {headers:{'Accept-Language':'fr'}});
+    const data = await res.json();
+    if(data && data.length > 0){
+      return {lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon)};
+    }
+    return null;
+  }catch(e){
+    return null;
+  }
+}
+
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+async function processRows(rows){
+  const headers = rows[0];
+  const dataRows = rows.slice(1).filter(r => r.some(c => c !== undefined && c !== ""));
+
+  const colName = findCol(headers, ["nom entité","nom","entité","client"]);
+  const colCat = findCol(headers, ["catégorie","categorie","type"]);
+  const colSecteur = findCol(headers, ["secteur"]);
+  const colContact = findCol(headers, ["contact"]);
+  const colTel = findCol(headers, ["téléphone","telephone","tel"]);
+  const colAdresse = findCol(headers, ["adresse"]);
+  const colCP = findCol(headers, ["code postal","cp"]);
+  const colVille = findCol(headers, ["ville"]);
+  const colPays = findCol(headers, ["pays"]);
+  const colLat = findCol(headers, ["latitude","lat"]);
+  const colLng = findCol(headers, ["longitude","lng","long"]);
+  const colNotes = findCol(headers, ["ca / notes","notes","ca"]);
+
+  const get = (row, idx) => idx === -1 ? "" : (row[idx] ?? "").toString().trim();
+
+  const parsed = dataRows.map(row => ({
+    nom: get(row, colName) || "(sans nom)",
+    categorie: normalizeCategory(get(row, colCat)),
+    secteur: get(row, colSecteur),
+    contact: get(row, colContact),
+    tel: get(row, colTel),
+    adresse: get(row, colAdresse),
+    cp: get(row, colCP),
+    ville: get(row, colVille),
+    pays: get(row, colPays) || "France",
+    lat: get(row, colLat) ? parseFloat(get(row, colLat)) : null,
+    lng: get(row, colLng) ? parseFloat(get(row, colLng)) : null,
+    notes: get(row, colNotes)
+  })).filter(e => e.nom && (e.ville || e.adresse));
+
+  document.getElementById('importDrawer').classList.add('open');
+  document.getElementById('progressWrap').classList.add('active');
+  document.getElementById('log').innerHTML = '';
+
+  const total = parsed.length;
+  const withCoords = parsed.filter(e => e.lat && e.lng && !isNaN(e.lat) && !isNaN(e.lng));
+  const withoutCoords = parsed.filter(e => !e.lat || !e.lng || isNaN(e.lat) || isNaN(e.lng));
+
+  withCoords.forEach(e => log(`✓ ${e.nom} — ${e.ville} (coordonnées déjà présentes)`));
+  withoutCoords.forEach(e => log(`✗ Pas de coordonnées : ${e.nom} — ajoutez Latitude/Longitude dans le fichier`, true));
+
+  updateProgress(total, total);
+
+  entities = withCoords;
+  document.getElementById('progressLabel').textContent = `${entities.length}/${total} affichées sur la carte`;
+  renderAll();
+  document.getElementById('exportBtn').style.display = 'block';
+}
+
+function updateProgress(done, total){
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `Géocodage… ${done}/${total}`;
+}
+
+function renderAll(){
+  map.invalidateSize();
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+
+  entities.forEach(e => {
+    if(!activeCategories.has(e.categorie)) return;
+    const color = colorFor(e.categorie);
+    const icon = L.divIcon({
+      className: 'custom-marker',
+      html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);"></div>`,
+      iconSize: [14, 14],
+      iconAnchor: [7, 7],
+      popupAnchor: [0, -7]
+    });
+    const marker = L.marker([e.lat, e.lng], {icon: icon});
+    const popup = `
+      <div>
+        <span class="badge" style="background:${color}">${e.categorie}</span>
+        <b>${e.nom}</b>
+        ${e.secteur ? e.secteur + '<br>' : ''}
+        ${e.contact ? '👤 ' + e.contact + '<br>' : ''}
+        ${e.tel ? '📞 ' + e.tel + '<br>' : ''}
+        ${[e.adresse, e.cp, e.ville].filter(Boolean).join(', ')}
+        ${e.notes ? '<br><i>' + e.notes + '</i>' : ''}
+      </div>`;
+    marker.bindPopup(popup, {autoPan: false});
+    marker.addTo(map);
+    markers.push(marker);
+  });
+
+  if(entities.length > 0){
+    const visible = entities.filter(e => activeCategories.has(e.categorie));
+    if(visible.length > 0){
+      const bounds = L.latLngBounds(visible.map(e => [e.lat, e.lng]));
+      map.fitBounds(bounds, {padding:[40,40]});
+    }
+  }
+
+  renderLegend();
+  renderStats();
+}
+
+function renderLegend(){
+  const el = document.getElementById('legend');
+  document.getElementById('legendDivider').style.display = 'block';
+  el.innerHTML = '';
+  CATEGORY_ORDER.forEach(cat => {
+    const count = entities.filter(e => e.categorie === cat).length;
+    const item = document.createElement('div');
+    item.className = 'legend-item' + (activeCategories.has(cat) ? '' : ' off');
+    item.innerHTML = `<span class="legend-dot" style="background:${colorFor(cat)}"></span>${cat}<span class="legend-count">${count}</span>`;
+    item.onclick = () => {
+      if(activeCategories.has(cat)) activeCategories.delete(cat);
+      else activeCategories.add(cat);
+      renderAll();
+    };
+    el.appendChild(item);
+  });
+}
+
+function renderStats(){
+  document.getElementById('statsDivider').style.display = 'block';
+  const pill = document.getElementById('statsPill');
+  pill.style.display = 'inline-block';
+  pill.innerHTML = `<b>${entities.length}</b> entités affichées`;
+}
+
+document.getElementById('importToggle').addEventListener('click', () => {
+  document.getElementById('importDrawer').classList.toggle('open');
+});
+
+document.getElementById('fullscreenBtn').addEventListener('click', () => {
+  const el = document.documentElement;
+  if(!document.fullscreenElement){
+    const request = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if(request){
+      request.call(el).catch(() => {
+        alert("Le plein écran a été bloqué par le navigateur ou par la fenêtre Claude. Essayez d'ouvrir cet artifact dans un nouvel onglet, puis réessayez.");
+      });
+    }else{
+      alert("Le plein écran n'est pas supporté dans ce contexte.");
+    }
+  }else{
+    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+    if(exit) exit.call(document);
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.getElementById('fullscreenBtn');
+  btn.textContent = document.fullscreenElement ? '✕ Quitter le plein écran' : '⛶ Plein écran';
+  setTimeout(() => map.invalidateSize(), 100);
+});
+
+document.getElementById('dropzone').addEventListener('click', () => {
+  document.getElementById('fileInput').click();
+});
+document.getElementById('dropzone').addEventListener('dragover', e => {
+  e.preventDefault();
+  e.currentTarget.classList.add('drag');
+});
+document.getElementById('dropzone').addEventListener('dragleave', e => {
+  e.currentTarget.classList.remove('drag');
+});
+document.getElementById('dropzone').addEventListener('drop', e => {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if(file) handleFile(file);
+});
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(file) handleFile(file);
+});
+
+function handleFile(file){
+  const name = file.name.toLowerCase();
+  if(name.endsWith('.csv')){
+    const reader = new FileReader();
+    reader.onload = evt => {
+      const parsed = Papa.parse(evt.target.result, {skipEmptyLines:true});
+      processRows(parsed.data);
+    };
+    reader.readAsText(file);
+  }else{
+    const reader = new FileReader();
+    reader.onload = evt => {
+      const wb = XLSX.read(evt.target.result, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:""});
+      processRows(rows);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const headers = ["Nom entité","Catégorie","Secteur","Contact","Téléphone","Adresse","Code postal","Ville","Pays","Latitude","Longitude","CA / Notes"];
+  const rows = entities.map(e => [e.nom,e.categorie,e.secteur,e.contact,e.tel,e.adresse,e.cp,e.ville,e.pays,e.lat,e.lng,e.notes]);
+  const csv = Papa.unparse([headers, ...rows]);
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'entites_geocodees.csv';
+  link.click();
+});
+</script>
+</body>
+</html>
